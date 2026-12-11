@@ -1,0 +1,11 @@
+data/
+*.duckdb
+*.duckdb.wal
+dbt/target/
+dbt/logs/
+logs/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+*.part
+dbt/.user.yml

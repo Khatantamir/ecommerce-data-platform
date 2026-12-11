@@ -1,0 +1,42 @@
+name: Pipeline (full dataset)
+
+# Runs the real pipeline on the full Olist dataset: a one-shot build, then a
+# month-by-month replay through the incremental models, and proves both
+# warehouses are identical. Weekly schedule doubles as a freshness/regression check.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+  push:
+    branches: [main]
+    paths: ["src/**", "dbt/**", "scripts/**", ".github/workflows/pipeline.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -e ".[dev]"
+      - uses: actions/cache@v4
+        with: {path: data, key: olist-raw-v1}
+      - name: Full build
+        run: pipeline run --db full.duckdb --stats full_stats.json
+      - name: Data-quality report and charts
+        run: |
+          python scripts/make_report.py full.duckdb
+          cat reports/data_quality.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Month-by-month replay through incremental models
+        run: pipeline replay --db replay.duckdb --skip-download --stats replay_stats.json
+      - name: Incremental == full
+        run: python scripts/compare_warehouses.py full.duckdb replay.duckdb | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            reports/
+            full_stats.json
+            replay_stats.json

@@ -1,0 +1,68 @@
+version: 2
+
+models:
+  - name: stg_orders
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_customers'), field: customer_id}
+      - name: order_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: [delivered, shipped, canceled, unavailable, invoiced, processing, created, approved]
+      - name: purchased_at
+        tests: [not_null]
+  - name: stg_order_items
+    columns:
+      - name: order_item_key
+        tests: [unique, not_null]
+      - name: order_id
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_orders'), field: order_id}
+      - name: product_id
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_products'), field: product_id}
+      - name: seller_id
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_sellers'), field: seller_id}
+    tests:
+      - expression_is_true:
+          arguments: {expression: "price > 0 and freight_value >= 0"}
+  - name: stg_order_payments
+    tests:
+      - expression_is_true:
+          arguments: {expression: "payment_value >= 0"}
+  - name: stg_order_reviews
+    columns:
+      - name: order_id
+        tests: [unique]
+      - name: review_score
+        tests:
+          - accepted_values:
+              arguments: {values: [1, 2, 3, 4, 5], quote: false}
+  - name: stg_customers
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+  - name: stg_sellers
+    columns:
+      - name: seller_id
+        tests: [unique, not_null]
+  - name: stg_products
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: category_missing
+        description: 610 source products have no category; kept as 'unknown'.
+  - name: stg_geolocation
+    columns:
+      - name: zip_prefix
+        tests: [unique]

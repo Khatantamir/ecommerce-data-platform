@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Olist CSVs landed by `pipeline.load` (all columns VARCHAR, plus lineage columns).
+    schema: raw
+    tables:
+      - name: orders
+      - name: order_items
+      - name: order_payments
+      - name: order_reviews
+      - name: customers
+      - name: sellers
+      - name: products
+      - name: geolocation
+      - name: category_translation
